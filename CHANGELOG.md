@@ -23,6 +23,8 @@ starting with `v0.1.0`. Earlier history was consumed only via Go pseudo-versions
 - Cache rejects legacy protocol `003` items instead of attempting to process
   them.
 - `TagContent.Equals` now compares item references as well as title.
+- `Tag.Equals` now uses `TagContent.Equals`, so reference differences are
+  detected.
 - `cache.Items.ToItems` skips items with an empty `EncItemKey` instead of
   still attempting to decrypt them.
 

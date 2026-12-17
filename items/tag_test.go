@@ -68,3 +68,39 @@ func TestTagContentEquals(t *testing.T) {
 		})
 	}
 }
+
+func TestTagEquals(t *testing.T) {
+	t.Parallel()
+
+	refA := ItemReference{UUID: "note-a", ContentType: common.SNItemTypeNote}
+	refB := ItemReference{UUID: "note-b", ContentType: common.SNItemTypeNote}
+
+	base := Tag{
+		ItemCommon: ItemCommon{
+			UUID:        "tag-1",
+			ContentType: common.SNItemTypeTag,
+		},
+		Content: TagContent{
+			Title:          "animals",
+			ItemReferences: ItemReferences{refA, refB},
+		},
+	}
+
+	sameRefsReordered := base
+	sameRefsReordered.Content = TagContent{
+		Title:          "animals",
+		ItemReferences: ItemReferences{refB, refA},
+	}
+	require.True(t, base.Equals(sameRefsReordered))
+
+	differentRefs := base
+	differentRefs.Content = TagContent{
+		Title:          "animals",
+		ItemReferences: ItemReferences{refA},
+	}
+	require.False(t, base.Equals(differentRefs))
+
+	differentUUID := base
+	differentUUID.UUID = "tag-2"
+	require.False(t, base.Equals(differentUUID))
+}

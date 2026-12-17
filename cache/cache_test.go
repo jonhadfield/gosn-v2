@@ -438,26 +438,57 @@ func TestSyncWithNoItems(t *testing.T) {
 	require.NoError(t, so.DB.Close())
 }
 
-// NewCacheDB creates a storm database in the provided path and returns a pointer to the opened database.
-func NewCacheDB(path string) (db *storm.DB, err error) {
-	// TODO: check path syntax is file (not ending in file sep.)
-	// TODO: check file doesn't exist
-	db, err = storm.Open(path)
-	if err != nil {
-		return
+// NewCacheDB creates a storm database at path and returns a pointer to the opened database.
+// path must be a file path that does not already exist.
+func NewCacheDB(path string) (*storm.DB, error) {
+	if err := validateNewCacheDBPath(path); err != nil {
+		return nil, err
 	}
 
-	return
+	return storm.Open(path)
 }
 
-func GetCacheDB(path string) (db *storm.DB, err error) {
-	// TODO: check exists
-	db, err = storm.Open(tempDBPath)
-	if err != nil {
-		return
+func validateNewCacheDBPath(path string) error {
+	if path == "" {
+		return fmt.Errorf("cache db path is empty")
 	}
 
-	return
+	if strings.HasSuffix(path, string(os.PathSeparator)) || strings.HasSuffix(path, "/") || strings.HasSuffix(path, "\\") {
+		return fmt.Errorf("cache db path must be a file, not a directory: %s", path)
+	}
+
+	info, err := os.Stat(path)
+	if err == nil {
+		if info.IsDir() {
+			return fmt.Errorf("cache db path is a directory: %s", path)
+		}
+		return fmt.Errorf("cache db already exists: %s", path)
+	}
+	if !os.IsNotExist(err) {
+		return err
+	}
+
+	return nil
+}
+
+// GetCacheDB opens an existing storm database at path.
+func GetCacheDB(path string) (*storm.DB, error) {
+	if path == "" {
+		return nil, fmt.Errorf("cache db path is empty")
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, fmt.Errorf("cache db does not exist: %s", path)
+		}
+		return nil, err
+	}
+	if info.IsDir() {
+		return nil, fmt.Errorf("cache db path is a directory: %s", path)
+	}
+
+	return storm.Open(path)
 }
 
 // create a note, sync it to SN using the items.Sync, then verify it appears in cache

@@ -143,11 +143,7 @@ func (t Tag) Equals(e Tag) bool {
 		return false
 	}
 
-	if t.Content.Title != e.Content.Title {
-		return false
-	}
-
-	return true
+	return t.Content.Equals(e.Content)
 }
 
 func (t Tags) Validate() error {
