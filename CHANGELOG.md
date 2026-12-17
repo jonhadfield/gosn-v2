@@ -22,11 +22,14 @@ starting with `v0.1.0`. Earlier history was consumed only via Go pseudo-versions
   false.
 - Cache rejects legacy protocol `003` items instead of attempting to process
   them.
+- `TagContent.Equals` now compares item references as well as title.
+- `cache.Items.ToItems` skips items with an empty `EncItemKey` instead of
+  still attempting to decrypt them.
 
 ### Changed
 
-- Bumped `golang.org/x/crypto` to `v0.58.0` (and transitive
-  `golang.org/x/term` to `v0.47.0`).
+- Bumped `golang.org/x/crypto` to `v0.61.0` (and transitive
+  `golang.org/x/term` to `v0.49.0`).
 - Note and tag Content stubs that previously panicked or returned
   `"not implemented"` now return empty values so interface callers are safe.
 - `docs/index.md` and `cache/README.md` snippets updated for the split

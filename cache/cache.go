@@ -200,8 +200,8 @@ func (pi Items) ToItems(s *Session) (items.Items, error) {
 		}
 
 		if ei.EncItemKey == "" {
-			// TODO: should I ignore or return an error?
 			log.DebugPrint(s.Debug, fmt.Sprintf("ToItems | ignoring invalid item due to missing encrypted items key: %+v", ei), common.MaxDebugChars)
+			continue
 		}
 
 		eiik := ei.ItemsKeyID

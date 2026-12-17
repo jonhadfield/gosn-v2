@@ -1671,6 +1671,29 @@ func UpsertReferences(existing, new ItemReferences) ItemReferences {
 	return res
 }
 
+// itemReferencesEqual reports whether a and b contain the same references,
+// ignoring order.
+func itemReferencesEqual(a, b ItemReferences) bool {
+	if len(a) != len(b) {
+		return false
+	}
+
+	counts := make(map[ItemReference]int, len(a))
+	for _, ref := range a {
+		counts[ref]++
+	}
+
+	for _, ref := range b {
+		n, ok := counts[ref]
+		if !ok || n == 0 {
+			return false
+		}
+		counts[ref] = n - 1
+	}
+
+	return true
+}
+
 func (iks ItemsKeys) Latest() ItemsKey {
 	var l ItemsKey
 	for _, ik := range iks {

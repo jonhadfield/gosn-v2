@@ -323,8 +323,11 @@ func (tagContent *TagContent) GetUpdateTime() (time.Time, error) {
 }
 
 func (tagContent TagContent) Equals(e TagContent) bool {
-	// TODO: compare references
-	return tagContent.Title == e.Title
+	if tagContent.Title != e.Title {
+		return false
+	}
+
+	return itemReferencesEqual(tagContent.ItemReferences, e.ItemReferences)
 }
 
 func (tagContent TagContent) Copy() TagContent {
