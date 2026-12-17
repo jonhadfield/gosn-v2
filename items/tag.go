@@ -265,11 +265,11 @@ func (t *Tag) SetContent(c Content) {
 }
 
 func (tagContent *TagContent) GetItemAssociations() []string {
-	panic("not implemented")
+	return nil
 }
 
 func (tagContent *TagContent) GetItemDisassociations() []string {
-	panic("not implemented")
+	return nil
 }
 
 func (tagContent *TagContent) SetAppData(data AppDataContent) {
@@ -282,15 +282,13 @@ func (tagContent TagContent) GetText() string {
 }
 
 func (tagContent *TagContent) SetText(text string) {
-	// not implemented
 }
 
 func (tagContent *TagContent) GetName() string {
-	return "not implemented"
+	return ""
 }
 
 func (tagContent *TagContent) GetActive() bool {
-	// not implemented
 	return false
 }
 

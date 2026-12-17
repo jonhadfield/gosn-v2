@@ -335,11 +335,9 @@ The string constants are in `common` as `common.SNItemType*`.
 - `log/` — debug logging helpers.
 
 Note that `docs/` is a Go package holding a schema string, not a documentation
-directory. The `docs/index.md` file it contains predates the split into the
-packages above and describes functions that no longer exist (`gosn.GetItems`,
-`gosn.PutItems`), so it is deliberately not linked from here. `cache/README.md`
-is partly outdated for the same reason. The authoritative reference is
-[pkg.go.dev](https://pkg.go.dev/github.com/jonhadfield/gosn-v2).
+directory. `docs/index.md` and `cache/README.md` have short registration,
+sign-in, and sync snippets for the split packages; the authoritative reference
+is still [pkg.go.dev](https://pkg.go.dev/github.com/jonhadfield/gosn-v2).
 
 ## Performance
 

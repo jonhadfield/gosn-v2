@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 starting with `v0.1.0`. Earlier history was consumed only via Go pseudo-versions of
 `master`.
 
+## [Unreleased]
+
+### Added
+
+- Restored `items.Export` / `items.Import` and `cache.Session.Export` /
+  `Import` after the package split, including fixture decrypt coverage.
+
+### Fixed
+
+- `NoteContent.GetTrashed` no longer panics when `Trashed` is nil; unset means
+  not trashed.
+- `TagTitle` note filters no longer depend on tag order when `MatchAny` is
+  false.
+- Cache rejects legacy protocol `003` items instead of attempting to process
+  them.
+
+### Changed
+
+- Bumped `golang.org/x/crypto` to `v0.58.0` (and transitive
+  `golang.org/x/term` to `v0.47.0`).
+- Note and tag Content stubs that previously panicked or returned
+  `"not implemented"` now return empty values so interface callers are safe.
+- `docs/index.md` and `cache/README.md` snippets updated for the split
+  packages (`auth`, `cache`, `items`).
+
 ## [0.1.0] - 2026-10-10
 
 First tagged release of the post-split library (`auth`, `session`, `items`,
@@ -33,4 +58,5 @@ First tagged release of the post-split library (`auth`, `session`, `items`,
 - CI test concurrency is keyed by branch.
 - Documentation notes tagged releases; install examples pin `v0.1.0`.
 
+[Unreleased]: https://github.com/jonhadfield/gosn-v2/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/jonhadfield/gosn-v2/releases/tag/v0.1.0

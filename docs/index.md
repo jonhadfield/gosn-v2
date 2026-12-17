@@ -3,88 +3,99 @@
 - [authentication](#authentication)
 - [syncing](#syncing)
 
+These snippets match the post-split packages (`auth`, `session`, `items`,
+`common`). Prefer the [README quick start](../README.md#quick-start) and
+[pkg.go.dev](https://pkg.go.dev/github.com/jonhadfield/gosn-v2) for full
+examples.
 
 ## registration
 
 The registration flow is documented [here](https://standardfile.org/#api-auth).
 
-```golang
-    rIn := gosn.RegisterInput{
-        Email:     "someone@example.com",
-        Password:  "mysecret",
-    }
-    rOut, err := rIn.Register()
+```go
+rIn := auth.RegisterInput{
+	Email:    "someone@example.com",
+	Password: "mysecret",
+}
+token, err := rIn.Register()
 ```
 
 ## authentication
 
 The authentication flow is documented [here](https://standardfile.org/#api-auth).
 
-Authentication always requires an identifier (email address) and password.  
-If MFA (Multi Factor Authentication) has been set then a second request needs to be made that includes the token name and value.  
+Authentication always requires an identifier (email address) and password.
+If MFA (Multi Factor Authentication) has been set then a second request needs
+to be made that includes the token name and value.
 
-### without MFA 
+### without MFA
 
-```golang
-    sIn := gosn.SignInInput{
-        Email:     "someone@example.com",
-        Password:  "mysecret,
-    }
-    sOut, err := gosn.SignIn(sIn)
+```go
+so, err := auth.SignIn(auth.SignInInput{
+	HTTPClient: common.NewHTTPClient(),
+	Email:      "someone@example.com",
+	Password:   "mysecret",
+	APIServer:  common.APIServer,
+})
 ```
 
 ### with MFA
 
-Make the same initial as above. If MFA is configured for the user:
-- an error will be returned containing string "requestMFA"
-- the returned SignInOutput struct field tokenName' will be set to the name of the registered token
+Make the same initial call as above. If MFA is configured for the user:
 
-With that information, make a new authentication request with the token name and the token value, e.g.:
+- an error path returns with `TokenName` set to the MFA token field name
+- no usable session tokens are returned yet
 
-```golang
-    sIn.TokenName = sOut.TokenName
-    sIn.TokenVal = <token value>
-    sOut, err = gosn.SignIn(sIn) 
+Then retry with the token name and value:
+
+```go
+so, err = auth.SignIn(auth.SignInInput{
+	HTTPClient: common.NewHTTPClient(),
+	Email:      "someone@example.com",
+	Password:   "mysecret",
+	APIServer:  common.APIServer,
+	TokenName:  so.TokenName,
+	TokenVal:   "<token value>",
+})
 ```
 
 ### authentication output
 
-Successful authentication results in a SignInOutput struct containing a Session entry. 
-The session needs to be passed with all calls to 'sync' (get and put) notes and other items.
+Successful authentication returns a `SignInOutput` containing a
+`SignInResponseDataSession`. Build a `*session.Session` from that (or call
+`cache.ImportSession`) before syncing. The session must be passed with every
+`items.Sync` or `cache.Sync` call.
 
 ## syncing
 
-Syncing is the process of getting and putting items
+Syncing both retrieves remote changes and pushes local encrypted items in one
+API flow via `items.Sync` (or `cache.Sync` when using the local database).
 
 ### getting items
 
-To retrieve all items, create an input struct with the session returned from authentication:
-
-```golang
-gii := gosn.GetItemsInput{
-    Session: <session returned from authentication>,
+```go
+out, err := items.Sync(items.SyncInput{Session: sess})
+if err != nil {
+	log.Fatal(err)
 }
-```
-and make the request:
-```golang
-gio, err := gosn.GetItems(getItemsInput)
+decrypted, err := out.Items.DecryptAndParse(sess)
 ```
 
 ### putting items
 
-create an item:
-```golang
+Create a note, encrypt it, then sync with `Items` set:
 
-note := gosn.NewNote()
-noteContent := gosn.NewNoteContent()
-noteContent.Title = "My note"
-noteContent.Text = "some content"
-```
-and put it:
-```golang
-pii := gosn.PutItemsInput{
-    Session: <session returned from authentication>,
-    Items:   []gosn.Item{*newNote},
+```go
+note, err := items.NewNote("My note", "some content", nil)
+if err != nil {
+	log.Fatal(err)
 }
-pio, err := gosn.PutItems(pii)
+enc, err := items.Items{&note}.Encrypt(sess, sess.DefaultItemsKey)
+if err != nil {
+	log.Fatal(err)
+}
+out, err := items.Sync(items.SyncInput{
+	Session: sess,
+	Items:   enc,
+})
 ```

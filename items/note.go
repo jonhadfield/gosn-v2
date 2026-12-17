@@ -367,24 +367,23 @@ func (noteContent NoteContent) References() ItemReferences {
 }
 
 func (noteContent *NoteContent) GetActive() bool {
-	// not implemented
 	return false
 }
 
 func (noteContent *NoteContent) GetName() string {
-	return "not implemented"
+	return ""
 }
 
 func (noteContent *NoteContent) AddItemAssociations() string {
-	return "not implemented"
+	return ""
 }
 
 func (noteContent *NoteContent) GetItemAssociations() []string {
-	panic("not implemented")
+	return nil
 }
 
 func (noteContent *NoteContent) GetItemDisassociations() []string {
-	panic("not implemented")
+	return nil
 }
 
 func (noteContent *NoteContent) AssociateItems(newItems []string) {
