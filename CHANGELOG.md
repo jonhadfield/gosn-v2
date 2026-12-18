@@ -27,6 +27,11 @@ starting with `v0.1.0`. Earlier history was consumed only via Go pseudo-versions
   detected.
 - `cache.Items.ToItems` skips items with an empty `EncItemKey` instead of
   still attempting to decrypt them.
+- ItemsKey handling aligned with official SNJS: `ParseItem` rejects
+  `SN|ItemsKey` (use `DecryptAndParseItemsKeys`), cache sync preserves
+  `isDefault` when merging keys, incremental sync merges rather than
+  replacing session keys, default selection matches `FindDefaultItemsKey`,
+  and ItemsKey sync conflicts keep the local copy (`KeepBase`).
 
 ### Changed
 

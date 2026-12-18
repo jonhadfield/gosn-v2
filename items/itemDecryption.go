@@ -110,6 +110,7 @@ func DecryptAndParseItemKeys(mk string, eiks EncryptedItems) (iks []ItemsKey, er
 		f.UpdatedAtTimestamp = eiks[x].UpdatedAtTimestamp
 		f.CreatedAtTimestamp = eiks[x].CreatedAtTimestamp
 		f.CreatedAt = eiks[x].CreatedAt
+		f.Deleted = eiks[x].Deleted
 
 		if f.ItemsKey == "" {
 			continue

@@ -1556,15 +1556,9 @@ func processCachedItemsKeys(s *Session, eiks items.EncryptedItems) error {
 		return err
 	}
 
-	var syncedItemsKeys []session.SessionItemsKey
-
+	syncedItemsKeys := make([]session.SessionItemsKey, 0, len(iks))
 	for x := range iks {
-		syncedItemsKeys = append(syncedItemsKeys, session.SessionItemsKey{
-			UUID:               iks[x].UUID,
-			ItemsKey:           iks[x].ItemsKey,
-			UpdatedAtTimestamp: iks[x].UpdatedAtTimestamp,
-			CreatedAtTimestamp: iks[x].CreatedAtTimestamp,
-		})
+		syncedItemsKeys = append(syncedItemsKeys, sessionItemsKeyFromParsed(iks[x]))
 	}
 
 	if len(eiks) > 0 {
@@ -1575,91 +1569,33 @@ func processCachedItemsKeys(s *Session, eiks items.EncryptedItems) error {
 		log.DebugPrint(s.Debug, fmt.Sprintf("Sync | pre-merge total of %d ItemsKeys in session", len(s.Session.ItemsKeys)), common.MaxDebugChars)
 	}
 
-	s.Session.ItemsKeys = mergeItemsKeysSlices(s.Session.ItemsKeys, syncedItemsKeys)
+	s.Session.ItemsKeys = session.MergeSessionItemsKeys(s.Session.ItemsKeys, syncedItemsKeys)
 
-	// Set default items key using Standard Notes priority logic:
-	// 1. Prioritize keys marked as default
-	// 2. Fall back to most recent by timestamp
-	var defaultItemsKey session.SessionItemsKey
-	var latestItemsKey session.SessionItemsKey
-
-	for x := range s.Session.ItemsKeys {
-		key := s.Session.ItemsKeys[x]
-
-		// Track the most recent key regardless
-		if key.CreatedAtTimestamp > latestItemsKey.CreatedAtTimestamp {
-			latestItemsKey = key
-		}
-
-		// Prefer keys marked as default
-		if key.Default {
-			defaultItemsKey = key
-			break
-		}
-	}
-
-	// Use default key if found, otherwise use most recent
-	if defaultItemsKey.UUID != "" {
+	if defaultItemsKey, ok := session.SelectDefaultItemsKey(s.Session.ItemsKeys); ok {
 		s.Session.DefaultItemsKey = defaultItemsKey
-		log.DebugPrint(s.Debug, fmt.Sprintf("Sync | setting Default Items Key to %s (marked as default)", defaultItemsKey.UUID), common.MaxDebugChars)
-	} else if latestItemsKey.UUID != "" {
-		s.Session.DefaultItemsKey = latestItemsKey
-		log.DebugPrint(s.Debug, fmt.Sprintf("Sync | setting Default Items Key to %s (most recent)", latestItemsKey.UUID), common.MaxDebugChars)
+		if defaultItemsKey.Default {
+			log.DebugPrint(s.Debug, fmt.Sprintf("Sync | setting Default Items Key to %s (marked as default)", defaultItemsKey.UUID), common.MaxDebugChars)
+		} else {
+			log.DebugPrint(s.Debug, fmt.Sprintf("Sync | setting Default Items Key to %s (selected)", defaultItemsKey.UUID), common.MaxDebugChars)
+		}
 	}
 
 	log.DebugPrint(s.Debug, fmt.Sprintf("Sync | post-merge total of %d ItemsKeys in session", len(s.Session.ItemsKeys)), common.MaxDebugChars)
 	return err
 }
 
-func mergeItemsKeysSlices(sessionList, another []session.SessionItemsKey) []session.SessionItemsKey {
-	var out []session.SessionItemsKey
-	var holdingList []session.SessionItemsKey
-
-	for _, s := range sessionList {
-		var found bool
-
-		for _, a := range another {
-			// if we have a match add the latest to the holding list
-			if a.UUID == s.UUID {
-				found = true
-
-				if a.UpdatedAtTimestamp > s.UpdatedAtTimestamp {
-					// if other is newer, add that to holding list
-					holdingList = append(holdingList, a)
-				} else {
-					// otherwise, session is same or equal, so add that to holding list
-					holdingList = append(holdingList, s)
-				}
-
-				break
-			}
-		}
-		// existing session key not found in the other list, so keep it
-		if !found {
-			holdingList = append(holdingList, s)
-		}
+func sessionItemsKeyFromParsed(ik items.ItemsKey) session.SessionItemsKey {
+	return session.SessionItemsKey{
+		UUID:               ik.UUID,
+		ItemsKey:           ik.ItemsKey,
+		Version:            ik.Version,
+		Default:            ik.Default,
+		CreatedAt:          ik.CreatedAt,
+		UpdatedAt:          ik.UpdatedAt,
+		CreatedAtTimestamp: ik.CreatedAtTimestamp,
+		UpdatedAtTimestamp: ik.UpdatedAtTimestamp,
+		Deleted:            ik.Deleted,
 	}
-
-	// copy holding list to final list
-	out = append(out, holdingList...)
-
-	// add anything in other list that doesn't exist in final list until now
-	for _, a := range another {
-		var found bool
-
-		for _, n := range holdingList {
-			if a.UUID == n.UUID {
-				found = true
-				break
-			}
-		}
-
-		if !found {
-			out = append(out, a)
-		}
-	}
-
-	return out
 }
 
 // GenCacheDBPath generates a path to a database file to be used as a cache of encrypted items

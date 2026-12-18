@@ -377,35 +377,15 @@ func processSessionItemsKeysInSavedItems(s *session.Session, output SyncOutput, 
 		return
 	}
 
-	switch len(iks) {
-	case 0:
-		break
-	default:
-		// Find the ItemsKey marked as default (isDefault: true)
-		// If none is marked as default, use the most recently updated key
-		var defaultKey session.SessionItemsKey
-		var found bool
+	if len(iks) == 0 {
+		return
+	}
 
-		for _, ik := range iks {
-			if ik.Default {
-				defaultKey = ik
-				found = true
-				break
-			}
-		}
-
-		// Fallback: if no key is marked default, use the most recently updated
-		if !found && len(iks) > 0 {
-			defaultKey = iks[0]
-			for _, ik := range iks {
-				if ik.UpdatedAtTimestamp > defaultKey.UpdatedAtTimestamp {
-					defaultKey = ik
-				}
-			}
-		}
-
+	// Merge with keys already on the session so an incremental sync that returns
+	// only one ItemsKey does not wipe historical keys needed to decrypt older items.
+	s.ItemsKeys = session.MergeSessionItemsKeys(s.ItemsKeys, iks)
+	if defaultKey, ok := session.SelectDefaultItemsKey(s.ItemsKeys); ok {
 		s.DefaultItemsKey = defaultKey
-		s.ItemsKeys = iks
 	}
 }
 
@@ -591,10 +571,14 @@ func processConflict(input SyncInput, conflict ConflictedItem, refReMap map[stri
 
 	switch conflict.Type {
 	case ConflictTypeSync:
-		// ItemsKey conflicts always keep the server version
+		// SNJS SNItemsKey.strategyWhenConflictingWithItem returns KeepBase:
+		// never duplicate items keys; keep the local (unsaved) copy.
 		if conflict.ServerItem.ContentType == common.SNItemTypeItemsKey {
-			log.DebugPrint(debug, "Sync | ItemsKey conflict detected, keeping server version", common.MaxDebugChars)
-			return nil, EncryptedItems{conflict.ServerItem}, nil
+			log.DebugPrint(debug, "Sync | ItemsKey conflict detected, keeping local (KeepBase)", common.MaxDebugChars)
+			if conflict.UnsavedItem.UUID != "" {
+				return EncryptedItems{conflict.UnsavedItem}, nil, nil
+			}
+			return nil, nil, nil
 		}
 
 		conflictedItem, err = processSyncConflict(input.Session, input.Items, conflict, refReMap)

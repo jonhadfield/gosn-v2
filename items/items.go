@@ -989,8 +989,10 @@ func ParseItem(di DecryptedItem) (p Item, err error) {
 
 	switch di.ContentType {
 	case common.SNItemTypeItemsKey:
-		// TODO: To be implemented separately so we don't parse as a normal item and,
-		// most importantly, don't return as a normal Item
+		// Official SNJS registers SN|ItemsKey as its own decrypted item class and
+		// loads keys in a separate bucket before notes/tags. gosn keeps that
+		// separation via DecryptAndParseItemsKeys → session.SessionItemsKey.
+		return nil, fmt.Errorf("ParseItem: %s must be handled via DecryptAndParseItemsKeys, not as a normal Item", common.SNItemTypeItemsKey)
 	case common.SNItemTypeNote:
 		pi, err = parseNote(di)
 		if err != nil {
@@ -1051,8 +1053,8 @@ func (di *DecryptedItems) Parse() (p Items, err error) {
 
 		switch i.ContentType {
 		case common.SNItemTypeItemsKey:
-			// TODO: To be implemented separately so we don't parse as a normal item and,
-			// most importantly, don't return as a normal Item
+			// Skip: ItemsKeys are parsed into session.SessionItemsKey via
+			// DecryptAndParseItemsKeys (same separation as SNJS itemsKeyPayloads).
 			continue
 		case common.SNItemTypeNote:
 			pi, err = parseNote(i)
